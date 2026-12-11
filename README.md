@@ -332,6 +332,6 @@ session, so a viewer who had approved $1 elsewhere was asked again here.
   charged, forward or back; a backgrounded tab whose `timeupdate` events
   arrive seconds apart is charged for the time that passed.
 
-## License
+## Licence
 
-MIT
+Apache License 2.0. Copyright 2026 JubJub. See [LICENSE](LICENSE).
