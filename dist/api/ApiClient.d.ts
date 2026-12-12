@@ -20,6 +20,8 @@ export declare class ApiClient {
     setSessionToken(token: string): void;
     /** Drop the held token (expired or revoked) so the next open signs afresh. */
     clearSessionToken(): void;
+    /** 2.6.0: whether the last getPlaybackInfo call carried a viewer token. */
+    lastPlaybackInfoSignedIn: boolean;
     /** True once a viewer/session token is held — the signature step can be skipped. */
     hasSessionToken(): boolean;
     registerContent(platformKey: string, info: {
@@ -35,6 +37,11 @@ export declare class ApiClient {
         content_id: string;
         [key: string]: unknown;
     }>;
+    /**
+     * 2.6.0: sends the viewer token when one is held, so the playback grant
+     * that comes back is issued to this viewer. Without a token the call is
+     * exactly as before (no headers).
+     */
     getPlaybackInfo(contentId: string): Promise<ContentInfo>;
     /**
      * Mint a viewer session token, proving control of `walletAddress` first.

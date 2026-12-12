@@ -32,7 +32,11 @@ npm run check:release # what CI runs: stable/ and v/<version>/ must match dist/
   `.../v/<version>/jubjub-sdk.umd.js`. The old `.../dist/jubjub-sdk.umd.js`
   is legacy but still served (the website's developers page and watch page
   load it).
-- `dist/`, `stable/` and `v/` are committed by hand after `npm run release`;
+- `npm run release` also adds the version's integrity value to `sri.json`
+  (served at `.../jubjub-sdk/sri.json`); a released version's entry never
+  changes, and `check:release` fails when any `v/<version>/` file differs
+  from it. CI also rebuilds the bundle and requires it to equal `dist/`.
+- `dist/`, `stable/`, `v/` and `sri.json` are committed by hand after `npm run release`;
   bump `package.json` version and the version line in `SDK_REFERENCE.md`.
 - Copies elsewhere do not update themselves: `farcaster_miniapp` vendors
   `jubjub-sdk.umd.js` and `bankr-tv` serves `/vendor/jubjub-sdk.umd.js`.

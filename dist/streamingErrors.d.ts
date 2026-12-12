@@ -79,3 +79,28 @@ export declare class CardNotAcceptedError extends Error {
 export declare function isCardNotAcceptedError(err: unknown): err is CardNotAcceptedError;
 /** A CardNotAcceptedError from a failed response, or null. Never throws. */
 export declare function parseCardNotAccepted(status: number, bodyText: string | null | undefined): CardNotAcceptedError | null;
+/**
+ * 2.6.0: the viewer's wallet has reached its hourly spending limit for paid
+ * viewing. The backend answers session-create 429 with
+ * {reason: "hourly_cap_reached", message, retry_after_seconds}, and closes a
+ * session that reaches the limit with end_reason "hourly_cap_reached".
+ */
+export declare const HOURLY_CAP_REACHED = "hourly_cap_reached";
+/** 2.6.0: the backend closed this session because the same wallet opened another. */
+export declare const SESSION_REPLACED = "replaced";
+export declare class HourlyLimitError extends Error {
+    readonly name = "HourlyLimitError";
+    readonly status = 429;
+    readonly retryAfterSeconds: number | null;
+    readonly detail: string;
+    constructor(detail: string, retryAfterSeconds: number | null);
+}
+export declare function isHourlyLimitError(err: unknown): err is HourlyLimitError;
+/** A 429 with reason "hourly_cap_reached" as an HourlyLimitError, else null. */
+export declare function parseHourlyLimit(status: number, bodyText: string | null | undefined): HourlyLimitError | null;
+/** The words the player shows when the hourly limit stops playback. */
+export declare function hourlyLimitMessage(retryAfterSeconds: number | null | undefined): {
+    title: string;
+    sub: string;
+    action: string;
+};

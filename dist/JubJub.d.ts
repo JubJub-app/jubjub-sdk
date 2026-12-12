@@ -11,6 +11,8 @@ export declare class JubJub extends EventEmitter {
     private costTracker;
     private overlay;
     private contentInfo;
+    /** 2.6.0: true once contentInfo's playback grant was fetched with a viewer token. */
+    private grantFetchedSignedIn;
     private video;
     private beforeUnloadHandler;
     private visibilityHandler;
@@ -267,6 +269,13 @@ export declare class JubJub extends EventEmitter {
      * the media is playing the re-open runs now, pausing first; paused or ended
      * media simply waits for the next `play`.
      */
+    /**
+     * 2.6.0: the playback grant for a session open. When step 1 fetched
+     * playback info before the viewer signed in, its grant is issued to
+     * nobody; fetch it again with the viewer token so it is issued to this
+     * viewer. A failed re-fetch keeps the grant already held.
+     */
+    private _viewerGrant;
     private _onSegmentOutcome;
     /**
      * A card session's segment came back status "closed", end_reason

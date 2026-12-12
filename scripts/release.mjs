@@ -16,6 +16,7 @@
 // Usage: npm run release
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { integrityOf, readManifest, writeManifest } from './sri.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,5 +50,17 @@ for (const target of targets) {
   console.log(`release: wrote ${target.slice(root.length + 1)}`);
 }
 
-run('check', process.execPath, [join(root, 'scripts', 'check-release.mjs')]);
-console.log(`release: ${version} is in v/${version}/ and stable/. Commit dist/, v/ and stable/ together.`);
+// The pinned version's integrity value goes in sri.json. A version already
+// released keeps its entry: a rebuild that would change it is refused.
+const integrity = integrityOf(readFileSync(source));
+const manifest = readManifest(root);
+if (manifest[version] && manifest[version] !== integrity) {
+  console.error(`release: ${version} is already released with a different sri.json entry; bump the version`);
+  process.exit(1);
+}
+manifest[version] = integrity;
+writeManifest(root, manifest);
+console.log(`release: sri.json ${version} = ${integrity}`);
+
+run('check', 'node', [join('scripts', 'check-release.mjs')]);
+console.log(`release: ${version} is in v/${version}/ and stable/. Commit dist/, v/, stable/ and sri.json together.`);
