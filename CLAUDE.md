@@ -40,5 +40,6 @@ npm run check:release # what CI runs: stable/ and v/<version>/ must match dist/
 ## Read when relevant
 - `SDK_REFERENCE.md`: the public API, events, version history.
 - `README.md`: integration guide for developers.
-- `TODO-SDK.md`: open work. `AUDIT-SDK.md` is a point-in-time audit; read it
-  only when asked.
+- `TODO-SDK.md`: open work.
+- `SECURITY.md`: how to report a security issue. Audits and security findings
+  are kept out of this public repo; never commit finding detail here.
