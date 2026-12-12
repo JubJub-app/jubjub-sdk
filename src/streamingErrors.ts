@@ -203,3 +203,67 @@ export function parseCardNotAccepted(
     return null;
   }
 }
+
+/**
+ * 2.6.0: the viewer's wallet has reached its hourly spending limit for paid
+ * viewing. The backend answers session-create 429 with
+ * {reason: "hourly_cap_reached", message, retry_after_seconds}, and closes a
+ * session that reaches the limit with end_reason "hourly_cap_reached".
+ */
+export const HOURLY_CAP_REACHED = 'hourly_cap_reached';
+/** 2.6.0: the backend closed this session because the same wallet opened another. */
+export const SESSION_REPLACED = 'replaced';
+
+export class HourlyLimitError extends Error {
+  readonly name = 'HourlyLimitError';
+  readonly status = 429;
+  readonly retryAfterSeconds: number | null;
+  readonly detail: string;
+
+  constructor(detail: string, retryAfterSeconds: number | null) {
+    super(detail || HOURLY_CAP_REACHED);
+    Object.setPrototypeOf(this, HourlyLimitError.prototype);
+    this.detail = detail;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export function isHourlyLimitError(err: unknown): err is HourlyLimitError {
+  return err instanceof HourlyLimitError;
+}
+
+/** A 429 with reason "hourly_cap_reached" as an HourlyLimitError, else null. */
+export function parseHourlyLimit(
+  status: number,
+  bodyText: string | null | undefined,
+): HourlyLimitError | null {
+  if (status !== 429) return null;
+  try {
+    const body = bodyText ? JSON.parse(bodyText) : null;
+    const d = body && typeof body === 'object' ? (body as any).detail : null;
+    if (!d || typeof d !== 'object' || d.reason !== HOURLY_CAP_REACHED) return null;
+    const retry = Number(d.retry_after_seconds);
+    return new HourlyLimitError(
+      typeof d.message === 'string' ? d.message : '',
+      Number.isFinite(retry) && retry > 0 ? retry : null,
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** The words the player shows when the hourly limit stops playback. */
+export function hourlyLimitMessage(retryAfterSeconds: number | null | undefined): {
+  title: string;
+  sub: string;
+  action: string;
+} {
+  const minutes = retryAfterSeconds && retryAfterSeconds > 0 ? Math.ceil(retryAfterSeconds / 60) : null;
+  return {
+    title: 'Hourly spending limit reached',
+    sub: minutes
+      ? `Your wallet has reached its hourly limit for paid viewing. You can keep watching in about ${minutes} minutes.`
+      : 'Your wallet has reached its hourly limit for paid viewing. Please try again later.',
+    action: 'Try again',
+  };
+}

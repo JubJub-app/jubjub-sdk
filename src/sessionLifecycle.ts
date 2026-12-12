@@ -72,6 +72,9 @@ export function segmentOutcome(resp: SegmentResponse | null | undefined): Segmen
   // status reads "active": playback must not run on against it. Hub
   // sessions never carry a card_* reason, so their answers read as before.
   if (isCardEndReason(resp.end_reason)) return 'closed';
+  // 2.6.0: the same for a session stopped at the wallet's hourly limit or
+  // replaced by the same wallet's newer session.
+  if (resp.end_reason === 'hourly_cap_reached' || resp.end_reason === 'replaced') return 'closed';
   // No status at all (a backend that predates the field) reads as active:
   // before 2.2.0 the body was not read, and the segment was accepted (200).
   if (status === '' || status === 'active') return 'continue';
