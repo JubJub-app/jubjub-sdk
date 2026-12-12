@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { manifestProblems } from './sri.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -56,4 +57,12 @@ if (!built.includes(JSON.stringify(version))) {
   process.exit(1);
 }
 
-console.log(`check-release: ok, stable/ and v/${version}/ match dist/ (${version})`);
+// Every pinned release must match its published integrity value in sri.json,
+// so a pinned file that was changed after release is caught here.
+const sriProblems = manifestProblems(root);
+if (sriProblems.length) {
+  for (const p of sriProblems) console.error(`check-release: ${p}`);
+  process.exit(1);
+}
+
+console.log(`check-release: ok, stable/ and v/${version}/ match dist/ (${version}); sri.json matches every v/ release`);

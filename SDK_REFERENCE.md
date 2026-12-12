@@ -1,6 +1,6 @@
 # JubJub SDK Reference
 
-**Version:** 2.4.1
+**Version:** 2.6.0
 **Chain:** Base (Coinbase L2) — `network: 'mainnet'` → Base mainnet (default), `network: 'testnet'` → Base Sepolia
 **Status:** Live on Base mainnet. Omitting `network` means mainnet; pass `network: 'testnet'` to develop against Sepolia.
 
@@ -581,6 +581,14 @@ site's referral) and decides:
   `CardInfo.balance_micro` is the backend's `available_micro`: the on-chain
   balance less viewing watched but not yet charged. Every decision and figure
   uses it; `onchain_balance_micro` and `pending_micro` carry the parts.
+- 2.6.0: playback info is fetched with the viewer token when one is held
+  (re-fetched once after sign-in), so the `playback_grant` passed on session
+  open is issued to that viewer. A wallet has one paid session at a time: a
+  session the backend ends with `end_reason` "replaced" pauses its video, and
+  play takes it back. A wallet has an hourly spending limit for paid viewing:
+  an open answered 429 `hourly_cap_reached`, or a session ended with that
+  reason, pauses under the gate "Hourly spending limit reached" with the wait
+  in minutes. Pinned releases are listed with integrity hashes in `sri.json`.
 - A host rendering its own gate reads `err.card` on `payment:required`:
   `{ kind: 'top_up' | 'get_card' | 'unavailable', url, linkText,
   walletFallback, tokenId }`; `sdk.payFromWallet()` is the fallback action.

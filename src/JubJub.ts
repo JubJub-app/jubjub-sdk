@@ -25,9 +25,13 @@ import {
 } from './walletProviders';
 import {
   contentNotPlayableMessage,
+  HOURLY_CAP_REACHED,
+  hourlyLimitMessage,
   isCardNotAcceptedError,
   isContentNotPlayableError,
+  isHourlyLimitError,
   isSessionCappedError,
+  SESSION_REPLACED,
 } from './streamingErrors';
 import {
   cardPromptText,
@@ -484,6 +488,8 @@ export class JubJub extends EventEmitter {
   private costTracker: CostTracker | null = null;
   private overlay: CostOverlay | null = null;
   private contentInfo: ContentInfo | null = null;
+  /** 2.6.0: true once contentInfo's playback grant was fetched with a viewer token. */
+  private grantFetchedSignedIn = false;
   private video: HTMLVideoElement | null = null;
   private beforeUnloadHandler: (() => void) | null = null;
   // Bound to visibilitychange alongside beforeUnloadHandler — see start().
@@ -1813,6 +1819,7 @@ export class JubJub extends EventEmitter {
       console.log('[JubJub] Step 1: Fetching playback info...');
       try {
         this.contentInfo = await this.api.getPlaybackInfo(contentId);
+        this.grantFetchedSignedIn = this.api.lastPlaybackInfoSignedIn === true;
       } catch (fetchErr: any) {
         // A: could not load payment details → FAIL CLOSED (gate, no free play).
         this._gatePayment(
@@ -1904,9 +1911,11 @@ export class JubJub extends EventEmitter {
             contentId,
             address,
             this.api,
-            // Captured by step 1's getPlaybackInfo. Undefined against a
-            // backend that predates grants — send nothing rather than fail.
-            this.contentInfo?.playback_grant,
+            // Captured by step 1's getPlaybackInfo, fetched again with the
+            // viewer token when step 1 ran before sign-in (2.6.0), so the
+            // grant is issued to this viewer. Undefined against a backend
+            // that predates grants: send nothing rather than fail.
+            await this._viewerGrant(contentId),
             // 2.4.0: a card session. Undefined on the approve rail, so the
             // body is exactly today's.
             card ? card.token_id : undefined,
@@ -1971,6 +1980,14 @@ export class JubJub extends EventEmitter {
           if (isFundingRequiredError(streamErr) || isFundingUnverifiableError(streamErr)) {
             this._announceFunding(streamErr);
             const text = fundingMessage(streamErr);
+            this._gatePayment(text.title, text.sub, streamErr, text.action);
+            return;
+          }
+          // 429 hourly_cap_reached (2.6.0): the wallet reached its hourly
+          // spending limit. Nothing was opened or charged and the token is
+          // fine; say so and wait for the viewer to try again later.
+          if (isHourlyLimitError(streamErr)) {
+            const text = hourlyLimitMessage(streamErr.retryAfterSeconds);
             this._gatePayment(text.title, text.sub, streamErr, text.action);
             return;
           }
@@ -2261,6 +2278,27 @@ export class JubJub extends EventEmitter {
    * the media is playing the re-open runs now, pausing first; paused or ended
    * media simply waits for the next `play`.
    */
+  /**
+   * 2.6.0: the playback grant for a session open. When step 1 fetched
+   * playback info before the viewer signed in, its grant is issued to
+   * nobody; fetch it again with the viewer token so it is issued to this
+   * viewer. A failed re-fetch keeps the grant already held.
+   */
+  private async _viewerGrant(contentId: string): Promise<string | null | undefined> {
+    if (!this.grantFetchedSignedIn && this.api.hasSessionToken()) {
+      try {
+        const fresh = await this.api.getPlaybackInfo(contentId);
+        this.grantFetchedSignedIn = true;
+        if (this.contentInfo && fresh.playback_grant) {
+          this.contentInfo = { ...this.contentInfo, playback_grant: fresh.playback_grant };
+        }
+      } catch (err) {
+        console.warn('[JubJub] Could not refresh the playback grant; using the one held', err);
+      }
+    }
+    return this.contentInfo?.playback_grant;
+  }
+
   private _onSegmentOutcome(e: SegmentEvent): void {
     if (e.outcome === 'continue') return;
     // A second segment in flight at the same moment: already handled.
@@ -2281,6 +2319,20 @@ export class JubJub extends EventEmitter {
     // the retry reads the cards again.
     if (isCardEndReason(e.response?.end_reason)) {
       this._cardStopped(String(e.response?.end_reason));
+      return;
+    }
+    // 2.6.0: the wallet reached its hourly spending limit. Pause and say so;
+    // a re-open now would be refused until the hour rolls on.
+    if (e.response?.end_reason === HOURLY_CAP_REACHED) {
+      if (video && !video.paused) video.pause();
+      const text = hourlyLimitMessage(null);
+      this._gatePayment(text.title, text.sub, undefined, text.action);
+      return;
+    }
+    // 2.6.0: the same wallet started paid playback somewhere else (one paid
+    // session per wallet). Pause; pressing play here takes it back.
+    if (e.response?.end_reason === SESSION_REPLACED) {
+      if (video && !video.paused) video.pause();
       return;
     }
     if (!video || !mustReopenNow(video)) return;

@@ -6,7 +6,7 @@ import type {
   StreamingSessionResult,
 } from '../types';
 import { parseFundingError } from '../fundingErrors';
-import { parseCardNotAccepted, parseContentNotPlayable, parseSessionCapped } from '../streamingErrors';
+import { parseCardNotAccepted, parseContentNotPlayable, parseHourlyLimit, parseSessionCapped } from '../streamingErrors';
 import { fetchCards, type CardsResponse } from '../core/Card';
 import { publicProfileFrom, redactEmails, stripInternalIdentity } from '../privacy';
 
@@ -50,6 +50,9 @@ export class ApiClient {
   clearSessionToken(): void {
     this.sessionToken = null;
   }
+
+  /** 2.6.0: whether the last getPlaybackInfo call carried a viewer token. */
+  lastPlaybackInfoSignedIn = false;
 
   /** True once a viewer/session token is held — the signature step can be skipped. */
   hasSessionToken(): boolean {
@@ -125,10 +128,17 @@ export class ApiClient {
 
   // -- Public endpoints (no auth) --
 
+  /**
+   * 2.6.0: sends the viewer token when one is held, so the playback grant
+   * that comes back is issued to this viewer. Without a token the call is
+   * exactly as before (no headers).
+   */
   async getPlaybackInfo(contentId: string): Promise<ContentInfo> {
-    const res = await fetch(
-      `${this.apiUrl}/v2/public/contents/${contentId}/playback-info`,
-    );
+    const url = `${this.apiUrl}/v2/public/contents/${contentId}/playback-info`;
+    this.lastPlaybackInfoSignedIn = !!this.sessionToken;
+    const res = this.sessionToken
+      ? await fetch(url, { headers: { Authorization: `Bearer ${this.sessionToken}` } })
+      : await fetch(url);
     if (!res.ok) {
       throw new Error(`Playback info failed: ${res.status}`);
     }
@@ -335,6 +345,7 @@ export class ApiClient {
         parseFundingError(res.status, text) ??
         parseCardNotAccepted(res.status, text) ??
         parseContentNotPlayable(res.status, text) ??
+        parseHourlyLimit(res.status, text) ??
         new ApiHttpError('Create session', res.status, text)
       );
     }

@@ -9,11 +9,25 @@ Add pay-per-view streaming payments to any video on your website.
 ```
 
 That is the stable address: it moves only after a release has passed the full
-test suite. To pin a version instead:
+test suite. We recommend pinning a version with its integrity hash, so the
+browser runs only the exact file that was released:
 
 ```html
-<script src="https://jubjub-app.github.io/jubjub-sdk/v/2.4.1/jubjub-sdk.umd.js"></script>
+<script src="https://jubjub-app.github.io/jubjub-sdk/v/2.6.0/jubjub-sdk.umd.js"
+  integrity="sha384-eJNYkFOwXOEMvKHTUmtjEwyKDJquYubs/Tjjq1m/XX6v1lCWap08uXF2v+cD4x2W"
+  crossorigin="anonymous"></script>
 ```
+
+Every released version's hash is in
+[`sri.json`](https://jubjub-app.github.io/jubjub-sdk/sri.json) (also in this
+repo). A released version's file and hash never change; a new release gets a
+new version folder and a new entry. CI rebuilds the bundle from source on every
+change and checks it matches the committed copy and every pinned version
+matches its hash.
+
+Upgrading from an earlier pinned version: load 2.6.0 (above). It fetches the
+playback details with the viewer's sign-in, which the backend will require for
+paid sessions once 2.6.0 is live everywhere.
 
 (The older `.../jubjub-sdk/dist/jubjub-sdk.umd.js` address is legacy: it is
 main's build output with no version pin. It keeps working, but new
