@@ -1495,7 +1495,7 @@ export class JubJub extends EventEmitter {
 
   /**
    * Find the card to pay with (2.4.0; after Step 2 and, since 2.4.1, before
-   * the Step 3 signature: the cards route is public). Returns the card,
+   * the Step 3 signature). Returns the card,
    * or null once it has gated: "Top up your card" (cards, none covering one
    * minute at this price), "Get a card" (none; with "Pay from your wallet
    * instead" in auto mode), or a retry when the cards could not be read.
@@ -1856,7 +1856,7 @@ export class JubJub extends EventEmitter {
       console.log('[JubJub] Step 2 done: wallet', address.slice(0, 10) + '...');
       this.emit('wallet:connected', address);
 
-      // 3. Create viewer session — proves wallet ownership first (K1-1d).
+      // 3. Create viewer session: the wallet signs in first.
       //    The signature prompt lands HERE, i.e. on the viewer's play click
       //    (attach() runs off the `play` event), never at page load.
       //    SKIPPED when a session token is already held: the host signed the
@@ -1869,9 +1869,8 @@ export class JubJub extends EventEmitter {
       //     usable card covering one minute skips Step 4 entirely. A re-open
       //     (cap rollover, replay) keeps the card already chosen; after a
       //     top-up prompt the cards are read again.
-      //     2.4.1: BEFORE Step 3. The cards route is public, so "Get a card"
-      //     and "Top up your card" need only the connected wallet, never the
-      //     viewer-token signature (minting a card needs only a wallet). The
+      //     2.4.1: BEFORE Step 3, so "Get a card" and "Top up your card"
+      //     show without asking for the viewer-token signature. The
       //     signature is asked for only once a card will pay (or the wallet
       //     fallback runs, which is today's order: Step 3 then Step 4).
       let card: CardInfo | null = null;
@@ -2093,8 +2092,8 @@ export class JubJub extends EventEmitter {
       // THREE events, not one. `beforeunload` does not fire reliably on mobile
       // Safari or inside a webview — which is exactly where this SDK runs, the
       // Farcaster mini-app — so the previous single binding meant mini-app
-      // viewers sent NO close signal at all and every session sat open for the
-      // full ten-minute idle timeout holding live pull authority.
+      // viewers sent NO close signal at all and every session sat open until
+      // the backend's idle timeout.
       // `pagehide` is the reliable unload event in those environments;
       // `visibilitychange` catches a backgrounded tab that is never formally
       // unloaded, but ONLY while the media is paused or ended

@@ -328,7 +328,7 @@ test('the older reasons carry no tab fields', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Forward compatibility (audit bug 18): a 402 reason this bundle predates is
+// Forward compatibility (2.1.6): a 402 reason this bundle predates is
 // still a funding refusal, shown in the backend's words, never an approval.
 // ---------------------------------------------------------------------------
 

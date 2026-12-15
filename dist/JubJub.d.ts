@@ -199,7 +199,7 @@ export declare class JubJub extends EventEmitter {
     private _gateTopUp;
     /**
      * Find the card to pay with (2.4.0; after Step 2 and, since 2.4.1, before
-     * the Step 3 signature: the cards route is public). Returns the card,
+     * the Step 3 signature). Returns the card,
      * or null once it has gated: "Top up your card" (cards, none covering one
      * minute at this price), "Get a card" (none; with "Pay from your wallet
      * instead" in auto mode), or a retry when the cards could not be read.

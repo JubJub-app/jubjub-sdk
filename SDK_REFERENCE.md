@@ -126,7 +126,7 @@ Registers content on JubJub from any platform's backend. Creates creator profile
 | `POST /v2/platform/register-content` | `X-JubJub-Platform-Key` | Register video, create ownership tokens |
 | `GET /v2/public/contents/{id}/playback-info` | None (public) | Payment config for SDK player |
 | `POST /v2/public/viewer-session` | None (public) | Session token for viewer |
-| `POST /v2/platform/keys` | Firebase Bearer | Generate platform API key |
+| `POST /v2/platform/keys` | Dashboard sign-in | Generate platform API key |
 
 Base URL: `https://api.jubjubapp.com`
 
@@ -198,9 +198,9 @@ Required: `media_url` and at least one of `creator_email` or `creator_wallet`.
 
 The platform provides an email, wallet address, or both. JubJub resolves in order:
 
-1. Wallet match — `profiles.wallet_addresses` array-contains
-2. Email match — `profiles.email` equals
-3. No match — create new Firebase user and JubJub profile
+1. Wallet match: a JubJub profile that already holds the wallet
+2. Email match: a JubJub profile with the same email
+3. No match: a new JubJub profile
 
 The creator never needs a JubJub account. A lightweight profile is created silently. If they later sign up on JubJub with the same email or wallet, everything is already there.
 
@@ -405,7 +405,7 @@ its own platform" when JubJub holds no file). The older backend's bare 400
 "has no ownership contract deployed" is read the same way, so the page never
 calls that a payment-service outage.
 
-2.1.6 (audit fixes, 2026-10-24):
+2.1.6 (fixes, 2026-10-24):
 
 - Any 402 from session create or URL refresh whose body carries a reason or a
   message is a `FundingRequiredError`. A reason this bundle predates parses
@@ -462,10 +462,9 @@ dashboard's /watch and /embed behave identically.
   check on every push and pull request refuses a tree where they differ. Load
   `https://jubjub-app.github.io/jubjub-sdk/stable/jubjub-sdk.umd.js`.
 
-2.4.1 (card audit fixes, 2026-10-25). Bugs found walking the card flow as a
+2.4.1 (card fixes, 2026-10-25). Bugs found walking the card flow as a
 viewer would, before any real card was used. "Get a card" and "Top up your
-card" now show before the viewer-token signature (the cards route is public;
-minting a card needs only a wallet); a funded card still signs once before
+card" now show before the viewer-token signature; a funded card still signs once before
 its session opens, and the approve flow's order is unchanged. A frozen or
 closing card is no longer told to top up (a loop: the top-up could never let
 it pay); it shows the backend's words. A card session the backend ends
@@ -542,9 +541,9 @@ JubJub.init({
 ```
 
 After the wallet connects (Step 2), and BEFORE the viewer-token signature
-(Step 3, since 2.4.1: the cards route is public, so "Get a card" and "Top up
-your card" need only a wallet; the signature is asked for once a card will
-pay, or when the viewer picks the wallet instead), the SDK reads `GET /v2/public/cards?holder=<wallet>` (header
+(Step 3, since 2.4.1: "Get a card" and "Top up your card" show without it;
+the signature is asked for once a card will pay, or when the viewer picks the
+wallet instead), the SDK reads `GET /v2/public/cards?holder=<wallet>` (header
 `X-JubJub-Platform-Key` when `init()` had one, so the mint link carries the
 site's referral) and decides:
 
@@ -695,13 +694,13 @@ rendering its own gate shows the same words.
 
 Three auth paths, depending on caller:
 
-| Caller | Method | Token format |
+| Caller | Method | Token |
 |---|---|---|
-| Platform backend | `X-JubJub-Platform-Key` header | `pk_` prefix, SHA-256 hashed in storage |
-| SDK viewer | `Authorization: Bearer jj_...` | HMAC-SHA256 JWT, 24h TTL |
-| Dashboard creator | `Authorization: Bearer <firebase>` | Firebase ID token or session cookie |
+| Platform backend | `X-JubJub-Platform-Key` header | `pk_...` platform key |
+| SDK viewer | `Authorization: Bearer jj_...` | Viewer session token from `POST /v2/public/viewer-session` |
+| Dashboard creator | Signed in on the JubJub dashboard | Dashboard sign-in |
 
-The auth chain in `verify_token_cookie` checks in order: platform key -> agent key -> service key -> `jj_` session token -> `jjat_` OAuth -> Firebase session cookie -> Firebase ID token.
+Treat every token as opaque.
 
 ---
 
@@ -761,7 +760,7 @@ initialised with `network: 'testnet'`.
 - Beacon-close on tab close for precise settlement
 - Stable and versioned bundle addresses (`stable/`, `v/<version>/`) checked in CI
 - The pot model: approve once, charged only while playing, ended closes, replay and the $2.00 cap reopen quietly
-- Three auth paths (platform key, viewer JWT, Firebase)
+- Three auth paths (platform key, viewer session token, dashboard sign-in)
 - Content hash dedup for provenance
 
 **Pending:**

@@ -11,7 +11,7 @@
 ## RELEASE MECHANICS (do before calling v1 shippable)
 - Version bump 1.0.0 -> 1.0.1 (or 1.1.0 — breaking default change). package.json + tag.
 - Changelog noting breaking changes: default network now mainnet (testnet users must pass network:'testnet'); approval is now bounded (previously-unlimited wallets re-approve once); fail-closed gating (direct JubJub.play() embedders must listen for 'payment:required' to gate their own <video>).
-- Commit the untracked dist/*.d.ts type declarations (currently untracked per earlier audit).
+- Commit the untracked dist/*.d.ts type declarations (currently untracked).
 - Decide: npm publish (@jubjub/sdk currently 404/unpublished) vs UMD-only via GitHub Pages.
 - Confirm GitHub Pages serves from the correct branch/folder, and document the build+publish step.
 
@@ -21,7 +21,7 @@
 ## HARDENING (before scale, not blocking)
 - Payload validation (#6): validate playback-info shape (price is finite number; usdc_address/payment_router/chain_id present) at the boundary before use.
 - Stale-connection handling (#8): add accountsChanged/chainChanged listeners; invalidate the module-cached _sharedWallet on account switch / disconnect (the dual-MetaMask / $0.00-vs-$49.31 confusion).
-- Add an embedder RPC-override option (so embedders can supply a reliable mainnet RPC instead of the rate-limited public mainnet.base.org default).
+- Add an embedder RPC-override option (so embedders can supply their own mainnet RPC).
 - Add a real event API: JubJub.on(...) does not exist; the test harness relied on console interception. Expose events (ready/connecting/approved/session/settle/error/payment:required) for embedders.
 
 ## THE BIG BUILD — CONNECTOR LADDER (next major work; needs external accounts first)

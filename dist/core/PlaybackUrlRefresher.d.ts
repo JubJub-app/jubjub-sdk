@@ -85,8 +85,8 @@ export declare class PlaybackUrlRefresher {
      * NOT `stop()`: teardown would drop the listeners and make replay unfixable.
      * The session itself is deliberately left open — closing it here would move
      * settlement, and settlement is already correct. A viewer who finished may
-     * still replay within the backend's idle window; if they don't, the idle cron
-     * closes and settles exactly as it does today.
+     * still replay; if they don't, the backend's idle timeout closes and settles
+     * the session.
      */
     private _onEnded;
     /** Playback resumed after the end — lift the suspension and re-resolve. */

@@ -118,7 +118,7 @@ export class PlaybackUrlRefresher {
     // A FINISHED VIDEO NEEDS NO FRESH URL. Without this the timer re-armed
     // forever: a viewer who watched to the end left the page open and the loop
     // kept issuing authenticated re-resolves every ~96s until the backend's
-    // idle cron closed the session, at which point the next one 403'd and the
+    // idle timeout closed the session, at which point the next one 403'd and the
     // SDK painted a payment gate over a video they had already finished.
     // Suspend (not stop) so a replay can lift it — see `suspended`.
     this.endedHandler = () => this._onEnded();
@@ -239,8 +239,8 @@ export class PlaybackUrlRefresher {
    * NOT `stop()`: teardown would drop the listeners and make replay unfixable.
    * The session itself is deliberately left open — closing it here would move
    * settlement, and settlement is already correct. A viewer who finished may
-   * still replay within the backend's idle window; if they don't, the idle cron
-   * closes and settles exactly as it does today.
+   * still replay; if they don't, the backend's idle timeout closes and settles
+   * the session.
    */
   private _onEnded(): void {
     if (this.stopped) return;
