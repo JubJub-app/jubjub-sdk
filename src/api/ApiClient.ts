@@ -148,16 +148,12 @@ export class ApiClient {
   /**
    * Mint a viewer session token, proving control of `walletAddress` first.
    *
-   * K1-1(d): without proof, anyone can mint a token for someone else's wallet
-   * and stream against their standing USDC allowance. The proof reuses the
-   * backend's deployed SIWE flow — GET /v2/auth/wallet-nonce issues a
-   * single-use nonce + canonical message, the viewer signs it, and
-   * viewer-session verifies before minting.
+   * The viewer signs a sign-in message (a single-use nonce from the backend)
+   * and the backend checks the signature before it issues the token, so a
+   * session token is only ever minted for the wallet that signed.
    *
-   * @param signMessage Signer from the connected wallet. REQUIRED: there is
-   *   deliberately no unproven fallback — the server rejects that path once
-   *   VIEWER_SESSION_REQUIRE_PROOF is on, and a silent fallback would keep
-   *   the hole open indefinitely.
+   * @param signMessage Signer from the connected wallet. Required: there is
+   *   no unsigned path.
    * @param opts.proof A sign-in the wallet already made in the connect
    *   prompt (wallet_connect + signInWithEthereum, 2.5.0): posted as is, no
    *   second prompt. Absent: the server-built message is signed, as before.
@@ -465,9 +461,8 @@ export class ApiClient {
     // content type, so the browser must preflight it — and during page unload
     // the document is being discarded, so the OPTIONS goes out and the POST
     // that should follow is dropped. Measured against production: one OPTIONS
-    // 204, no POST, ever; the session then stayed open until the ten-minute
-    // idle sweep closed it, holding the viewer's pull authority the whole time.
-    // text/plain is preflight-free and actually delivers. The body is still
+    // 204, no POST, ever; the session then stayed open until the backend's
+    // idle timeout closed it. text/plain is preflight-free and actually delivers. The body is still
     // JSON — the backend parses the bytes and ignores the declared type, and
     // accepts the old application/json form too so a vendored bundle keeps
     // working.

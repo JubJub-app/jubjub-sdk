@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CostTracker } from '../src/core/CostTracker';
 
-// Audit bug 17: the tracker dropped any timeupdate delta over 2 s as a seek,
+// Fixed in 2.1.6: the tracker dropped any timeupdate delta over 2 s as a seek,
 // so background-throttled playback accrued nothing and sent no segments.
 // Intended: bill time actually played, never a seek.
 

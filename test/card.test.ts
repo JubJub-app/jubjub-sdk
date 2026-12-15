@@ -683,7 +683,7 @@ test('overlay on a card session shows the card balance left and the per-second p
 });
 
 // ===========================================================================
-// 2.4.1 audit fixes
+// 2.4.1 card fixes
 // ===========================================================================
 
 import { segmentOutcome } from '../src/sessionLifecycle';

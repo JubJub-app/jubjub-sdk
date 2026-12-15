@@ -136,9 +136,9 @@ export interface WalletLike {
    * WalletClient.signMessage, which is what a BYO client is in practice.
    *
    * OPTIONAL so this type change breaks no existing integrator at compile
-   * time — but it is REQUIRED at runtime from the release that proves wallet
-   * ownership on viewer-session (K1-1d). A client without it fails closed
-   * with an actionable error rather than silently minting an unproven token.
+   * time, but it is REQUIRED at runtime: opening a viewer session asks the
+   * wallet to sign in. A client without it fails closed with an actionable
+   * error.
    */
   signMessage?: (args: { message: string }) => Promise<string>;
 }
@@ -147,9 +147,8 @@ export interface ContentInfo {
   content_id: string;
   /**
    * Opaque, short-lived authorisation to open a streaming session for this
-   * content (K1-2). Minted by the playback-info fetch and echoed back on
-   * session create, so the backend — not the caller — chooses the
-   * destination contract. Treat as opaque: never parse or construct it.
+   * content. Minted by the playback-info fetch and echoed back on session
+   * create. Treat as opaque: never parse or construct it.
    * Absent when talking to a backend that predates grants.
    */
   playback_grant?: string | null;

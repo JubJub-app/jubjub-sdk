@@ -19,13 +19,11 @@ export interface MediaPlayState {
  * `visibilitychange` to hidden: should the one-shot beacon close fire?
  *
  * Only when nothing is playing. A tab hidden with the media paused or ended
- * holds a session nobody is using, and the beacon returns the viewer's pull
- * authority now rather than at the idle sweep. A tab hidden with audio still
- * playing (a phone switching apps, a tab moved to the background) is a viewer
- * still watching: closing there left Tier 1 posting segments to a closed
- * session (free play) and Tier 2 gated with "your paid session ended" when
- * the viewer came back. The session stays open; the backend's idle cron
- * closes one that is truly abandoned. `beforeunload` and `pagehide` are not
+ * holds a session nobody is using, and the beacon closes it now rather than at
+ * the idle timeout. A tab hidden with audio still playing (a phone switching
+ * apps, a tab moved to the background) is a viewer still watching, so the
+ * session stays open; the backend's idle timeout closes one that is truly
+ * abandoned. `beforeunload` and `pagehide` are not
  * affected by this: they always beacon.
  */
 export declare function shouldBeaconOnHidden(media: MediaPlayState): boolean;

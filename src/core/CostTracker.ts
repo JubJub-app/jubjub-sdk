@@ -15,7 +15,7 @@ const SEGMENT_SECONDS = 6;
  *     the first delta after `seeked`, is a jump and is ignored (forward or
  *     back). Before this the tracker guessed: any delta over 2 s was treated
  *     as a seek, so a background-throttled tab, whose `timeupdate` arrives
- *     seconds apart, accrued nothing and sent no segments (AUDIT-SDK K3-4).
+ *     seconds apart, accrued nothing and sent no segments.
  *   - Wall-clock time since the previous update, scaled by the playback rate.
  *     A delta is credited up to that bound, so sparse updates are credited in
  *     full while a jump the events did not announce can never be worth more

@@ -9,7 +9,7 @@ import {
   shouldBeaconOnHidden,
 } from '../src/sessionLifecycle';
 
-// Audit bug 16: a hidden tab closed the session even while audio kept
+// Fixed in 2.1.6: a hidden tab closed the session even while audio kept
 // playing, and nothing re-opened it.
 
 test('hidden while playing keeps the session open', () => {
